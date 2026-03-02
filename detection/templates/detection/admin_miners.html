@@ -1,0 +1,951 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}MineSafe - Personnel Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════
+       PAGE HEADER
+       ═══════════════════════════════════════════ */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 2rem;
+        animation: fadeUp 0.5s ease both;
+    }
+
+    .page-header h2 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--copper) 0%, var(--amber) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -0.5px;
+        margin: 0;
+    }
+
+    .page-header .header-subtitle {
+        color: #6a5e4e;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       STATS ROW
+       ═══════════════════════════════════════════ */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.2rem;
+        margin-bottom: 2rem;
+        animation: fadeUp 0.5s 0.05s ease both;
+    }
+
+    .stat-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow:
+            0 8px 32px rgba(0, 0, 0, 0.5),
+            -4px -4px 10px rgba(0, 0, 0, 0.3),
+            4px 4px 10px rgba(60, 44, 20, 0.1);
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(212, 165, 116, 0.28);
+    }
+
+    .stat-card .stat-value {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2.2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--copper), var(--amber));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        display: block;
+        letter-spacing: -1px;
+    }
+
+    .stat-card .stat-label {
+        color: #6a5e4e;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        font-weight: 600;
+        margin-top: 0.4rem;
+        display: block;
+    }
+
+    .stat-card.active-card .stat-value {
+        background: linear-gradient(135deg, #22c55e, #4ade80);
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+
+    .stat-card.inactive-card .stat-value {
+        background: linear-gradient(135deg, #ef4444, #f87171);
+        -webkit-background-clip: text;
+        background-clip: text;
+    }
+
+    /* ═══════════════════════════════════════════
+       SEARCH & FILTER BAR
+       ═══════════════════════════════════════════ */
+    .filter-bar {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1.2rem 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+        box-shadow:
+            0 4px 20px rgba(0, 0, 0, 0.4),
+            -4px -4px 10px rgba(0, 0, 0, 0.25),
+            4px 4px 10px rgba(60, 44, 20, 0.08);
+        animation: fadeUp 0.5s 0.1s ease both;
+    }
+
+    .filter-bar input[type="text"] {
+        flex: 1;
+        min-width: 200px;
+        padding: 0.7rem 1.2rem;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        background: rgba(12, 10, 6, 0.6);
+        color: #e8e8e8;
+        font-size: 0.9rem;
+        font-family: 'Inter', sans-serif;
+        outline: none;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .filter-bar input[type="text"]::placeholder {
+        color: #5a4e3e;
+    }
+
+    .filter-bar input[type="text"]:focus {
+        border-color: var(--copper);
+        box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.15);
+    }
+
+    .filter-bar select {
+        padding: 0.7rem 1.2rem;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        background: rgba(12, 10, 6, 0.6);
+        color: #e8e8e8;
+        font-size: 0.9rem;
+        font-family: 'Inter', sans-serif;
+        outline: none;
+        cursor: pointer;
+        transition: border-color 0.3s ease;
+    }
+
+    .filter-bar select:focus {
+        border-color: var(--copper);
+    }
+
+    .filter-bar select option {
+        background: #1a1510;
+        color: #e8e8e8;
+    }
+
+    /* ═══════════════════════════════════════════
+       MINERS GRID
+       ═══════════════════════════════════════════ */
+    .miners-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1.5rem;
+        animation: fadeUp 0.5s 0.15s ease both;
+    }
+
+    .miner-card {
+        background: rgba(22, 17, 10, 0.7);
+        backdrop-filter: blur(16px);
+        border: 1px solid rgba(212, 165, 116, 0.1);
+        border-radius: 18px;
+        padding: 1.8rem;
+        transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        position: relative;
+        overflow: hidden;
+        box-shadow:
+            -5px -5px 14px rgba(0, 0, 0, 0.4),
+            5px 5px 14px rgba(50, 36, 14, 0.1);
+    }
+
+    .miner-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, var(--copper), transparent);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+
+    .miner-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(184, 115, 51, 0.3);
+        box-shadow:
+            -7px -7px 18px rgba(0, 0, 0, 0.5),
+            7px 7px 18px rgba(50, 36, 14, 0.18),
+            0 20px 48px rgba(0, 0, 0, 0.5);
+    }
+
+    .miner-card:hover::before {
+        opacity: 1;
+    }
+
+    .miner-card-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.2rem;
+    }
+
+    .miner-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(184, 115, 51, 0.25), rgba(28, 22, 14, 0.8));
+        border: 1px solid rgba(184, 115, 51, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--amber);
+        box-shadow:
+            -3px -3px 8px rgba(0, 0, 0, 0.4),
+            3px 3px 8px rgba(50, 36, 14, 0.12);
+        flex-shrink: 0;
+    }
+
+    .miner-info h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        color: #e0d5c5;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        margin: 0;
+    }
+
+    .miner-info .employee-id {
+        color: #6a5e4e;
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        margin-top: 0.15rem;
+    }
+
+    .status-badge {
+        position: absolute;
+        top: 1.2rem;
+        right: 1.2rem;
+        padding: 0.3rem 0.85rem;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+    }
+
+    .status-badge.active {
+        background: rgba(34, 197, 94, 0.15);
+        color: #4ade80;
+        border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .status-badge.inactive {
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .miner-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.8rem;
+        margin-bottom: 1.2rem;
+        padding: 1rem;
+        background: rgba(10, 8, 4, 0.5);
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .miner-stat {
+        text-align: center;
+    }
+
+    .miner-stat-value {
+        display: block;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--amber);
+        letter-spacing: -0.5px;
+    }
+
+    .miner-stat-value.good    { color: #4ade80; }
+    .miner-stat-value.warning { color: #fbbf24; }
+    .miner-stat-value.danger  { color: #f87171; }
+
+    .miner-stat-label {
+        display: block;
+        color: #5a4e3e;
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+        margin-top: 0.2rem;
+    }
+
+    .last-scan-info {
+        color: #5a4e3e;
+        font-size: 0.8rem;
+        margin-bottom: 1.2rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(212, 165, 116, 0.08);
+    }
+
+    .last-scan-info span {
+        color: #8a7a66;
+    }
+
+    .miner-actions {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    .action-btn {
+        flex: 1;
+        padding: 0.6rem 0.8rem;
+        border-radius: 10px;
+        border: 1px solid;
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        text-align: center;
+        letter-spacing: 0.3px;
+        background: transparent;
+    }
+
+    .action-btn.activate {
+        border-color: rgba(34, 197, 94, 0.3);
+        color: #4ade80;
+    }
+    .action-btn.activate:hover {
+        background: rgba(34, 197, 94, 0.15);
+        border-color: rgba(34, 197, 94, 0.5);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
+    }
+
+    .action-btn.deactivate {
+        border-color: rgba(251, 191, 36, 0.3);
+        color: #fbbf24;
+    }
+    .action-btn.deactivate:hover {
+        background: rgba(251, 191, 36, 0.15);
+        border-color: rgba(251, 191, 36, 0.5);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(251, 191, 36, 0.2);
+    }
+
+    .action-btn.delete {
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #f87171;
+    }
+    .action-btn.delete:hover {
+        background: rgba(239, 68, 68, 0.15);
+        border-color: rgba(239, 68, 68, 0.5);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+
+    .action-btn:active {
+        transform: translateY(0);
+    }
+
+    /* ═══════════════════════════════════════════
+       EMPTY STATE
+       ═══════════════════════════════════════════ */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #5a4e3e;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        color: #8a7a66;
+        margin-bottom: 0.5rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       TOAST NOTIFICATION
+       ═══════════════════════════════════════════ */
+    .toast-notification {
+        position: fixed;
+        top: 5.5rem;
+        right: 2rem;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        z-index: 9999;
+        transform: translateX(120%);
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        backdrop-filter: blur(16px);
+        max-width: 360px;
+    }
+
+    .toast-notification.show {
+        transform: translateX(0);
+    }
+
+    .toast-notification.success {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.4);
+        color: #4ade80;
+    }
+
+    .toast-notification.error {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        color: #f87171;
+    }
+
+    /* ═══════════════════════════════════════════
+       CONFIRM MODAL
+       ═══════════════════════════════════════════ */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        z-index: 9998;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-box {
+        background: rgba(28, 22, 14, 0.95);
+        backdrop-filter: blur(24px);
+        border: 1px solid rgba(212, 165, 116, 0.2);
+        border-radius: 20px;
+        padding: 2.5rem;
+        max-width: 420px;
+        width: 90%;
+        text-align: center;
+        box-shadow:
+            0 24px 64px rgba(0, 0, 0, 0.7),
+            -8px -8px 20px rgba(0, 0, 0, 0.4),
+            8px 8px 20px rgba(60, 44, 20, 0.15);
+        animation: fadeUp 0.3s ease both;
+    }
+
+    .modal-box h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 1.3rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .modal-box p {
+        color: #8a7a66;
+        font-size: 0.9rem;
+        margin-bottom: 1.8rem;
+        line-height: 1.6;
+    }
+
+    .modal-box .modal-actions {
+        display: flex;
+        gap: 0.8rem;
+        justify-content: center;
+    }
+
+    .modal-btn {
+        padding: 0.7rem 1.8rem;
+        border-radius: 10px;
+        border: 1px solid;
+        font-size: 0.85rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .modal-btn.cancel {
+        background: transparent;
+        border-color: rgba(212, 165, 116, 0.2);
+        color: #8a7a66;
+    }
+    .modal-btn.cancel:hover {
+        background: rgba(212, 165, 116, 0.1);
+        border-color: rgba(212, 165, 116, 0.35);
+    }
+
+    .modal-btn.confirm-delete {
+        background: rgba(239, 68, 68, 0.2);
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #f87171;
+    }
+    .modal-btn.confirm-delete:hover {
+        background: rgba(239, 68, 68, 0.35);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Toast Notification -->
+<div id="toast" class="toast-notification"></div>
+
+<!-- Delete Confirmation Modal -->
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-box">
+        <h3>&#9888; Confirm Deletion</h3>
+        <p>Are you sure you want to permanently delete <strong id="deleteMinerName"></strong>? This will also remove all their scan history. This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button class="modal-btn confirm-delete" id="confirmDeleteBtn" onclick="confirmDelete()">Delete Permanently</button>
+        </div>
+    </div>
+</div>
+
+<!-- Page Header -->
+<div class="page-header">
+    <div>
+        <h2>&#9935; Personnel Management</h2>
+        <p class="header-subtitle">Monitor and manage all registered mine workers</p>
+    </div>
+</div>
+
+<!-- Statistics Row — counts populated on DOMContentLoaded by updateCounters() -->
+<div class="stats-row">
+    <div class="stat-card">
+        <span class="stat-value" id="totalCount">{{ total_miners }}</span>
+        <span class="stat-label">Total Personnel</span>
+    </div>
+    <div class="stat-card active-card">
+        <span class="stat-value" id="activeCount">0</span>
+        <span class="stat-label">Active Workers</span>
+    </div>
+    <div class="stat-card inactive-card">
+        <span class="stat-value" id="inactiveCount">0</span>
+        <span class="stat-label">Inactive Workers</span>
+    </div>
+</div>
+
+<!-- Search & Filter Bar -->
+<div class="filter-bar">
+    <input type="text" id="searchInput" placeholder="Search by name or employee ID..." oninput="filterMiners()">
+    <select id="statusFilter" onchange="filterMiners()">
+        <option value="all">All Status</option>
+        <option value="active">Active Only</option>
+        <option value="inactive">Inactive Only</option>
+    </select>
+    <select id="complianceFilter" onchange="filterMiners()">
+        <option value="all">All Compliance</option>
+        <option value="high">High (&ge;80%)</option>
+        <option value="medium">Medium (50-79%)</option>
+        <option value="low">Low (&lt;50%)</option>
+    </select>
+</div>
+
+<!-- Miners Grid -->
+<div class="miners-grid" id="minersGrid">
+    {% if miners %}
+        {% for miner in miners %}
+        <div class="miner-card"
+             data-id="{{ miner.id }}"
+             data-name="{{ miner.get_full_name|default:miner.username }}"
+             data-username="{{ miner.username }}"
+             data-employee-id="{{ miner.employee_id|default:'N/A' }}"
+             data-status="{{ miner.is_active|yesno:'active,inactive' }}"
+             data-compliance="{{ miner.compliance_rate }}">
+
+            <!-- Status Badge -->
+            <span class="status-badge {% if miner.is_active %}active{% else %}inactive{% endif %}">
+                {% if miner.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+
+            <!-- Card Header -->
+            <div class="miner-card-header">
+                <div class="miner-avatar">
+                    {{ miner.first_name|default:miner.username|make_list|first|upper }}{{ miner.last_name|default:""|make_list|first|upper }}
+                </div>
+                <div class="miner-info">
+                    <h3>{{ miner.get_full_name|default:miner.username }}</h3>
+                    <div class="employee-id">ID: {{ miner.employee_id|default:"Not assigned" }}</div>
+                </div>
+            </div>
+
+            <!-- Miner Statistics -->
+            <div class="miner-stats">
+                <div class="miner-stat">
+                    <span class="miner-stat-value">{{ miner.total_scans }}</span>
+                    <span class="miner-stat-label">Total Scans</span>
+                </div>
+                <div class="miner-stat">
+                    <span class="miner-stat-value good">{{ miner.granted_scans }}</span>
+                    <span class="miner-stat-label">Granted</span>
+                </div>
+                <div class="miner-stat">
+                    <span class="miner-stat-value {% if miner.compliance_rate >= 80 %}good{% elif miner.compliance_rate >= 50 %}warning{% else %}danger{% endif %}">
+                        {{ miner.compliance_rate }}%
+                    </span>
+                    <span class="miner-stat-label">Compliance</span>
+                </div>
+            </div>
+
+            <!-- Last Scan Info -->
+            <div class="last-scan-info">
+                {% if miner.last_scan %}
+                    Last scan: <span>{{ miner.last_scan.timestamp|timesince }} ago</span>
+                    &mdash;
+                    {% if miner.last_scan.access_granted %}
+                        <span style="color: #4ade80;">&#10003; Granted</span>
+                    {% else %}
+                        <span style="color: #f87171;">&#10007; Denied</span>
+                    {% endif %}
+                {% else %}
+                    Last scan: <span>No scans recorded</span>
+                {% endif %}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="miner-actions">
+                {% if miner.is_active %}
+                    <button class="action-btn deactivate"
+                            data-miner-id="{{ miner.id }}"
+                            data-miner-username="{{ miner.username }}"
+                            data-miner-action="deactivate"
+                            onclick="manageMinerFromBtn(this)">
+                        Deactivate
+                    </button>
+                {% else %}
+                    <button class="action-btn activate"
+                            data-miner-id="{{ miner.id }}"
+                            data-miner-username="{{ miner.username }}"
+                            data-miner-action="activate"
+                            onclick="manageMinerFromBtn(this)">
+                        Activate
+                    </button>
+                {% endif %}
+                <button class="action-btn delete"
+                        data-miner-id="{{ miner.id }}"
+                        data-miner-name="{{ miner.get_full_name|default:miner.username }}"
+                        onclick="openDeleteModalFromBtn(this)">
+                    Delete
+                </button>
+            </div>
+
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon">&#9935;</div>
+            <h3>No Personnel Registered</h3>
+            <p>No miners have been added to the system yet.</p>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ═══════════════════════════════════════════
+    // CSRF TOKEN HELPER
+    // ═══════════════════════════════════════════
+    function getCSRFToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                return cookie.substring(name.length + 1);
+            }
+        }
+        return '';
+    }
+
+    // ═══════════════════════════════════════════
+    // TOAST NOTIFICATION
+    // ═══════════════════════════════════════════
+    function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast-notification ' + type;
+        setTimeout(() => toast.classList.add('show'), 10);
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // ═══════════════════════════════════════════
+    // MANAGE MINER (Activate / Deactivate)
+    // Uses data-* attributes to avoid quote issues
+    // ═══════════════════════════════════════════
+    function manageMinerFromBtn(btn) {
+        manageMiner(btn.dataset.minerId, btn.dataset.minerAction, btn.dataset.minerUsername);
+    }
+
+    function manageMiner(minerId, action, username) {
+        const formData = new FormData();
+        formData.append('action', action);
+
+        fetch(`/admin/miners/${minerId}/manage/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCSRFToken() },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+
+                const card = document.querySelector(`.miner-card[data-id="${minerId}"]`);
+                if (card) {
+                    const badge = card.querySelector('.status-badge');
+                    const actionsDiv = card.querySelector('.miner-actions');
+                    const toggleBtn = actionsDiv.querySelector('.activate, .deactivate');
+
+                    if (data.new_status === 'active') {
+                        card.dataset.status = 'active';
+                        badge.className = 'status-badge active';
+                        badge.textContent = 'Active';
+                        if (toggleBtn) {
+                            toggleBtn.className = 'action-btn deactivate';
+                            toggleBtn.textContent = 'Deactivate';
+                            toggleBtn.dataset.minerAction = 'deactivate';
+                        }
+                    } else {
+                        card.dataset.status = 'inactive';
+                        badge.className = 'status-badge inactive';
+                        badge.textContent = 'Inactive';
+                        if (toggleBtn) {
+                            toggleBtn.className = 'action-btn activate';
+                            toggleBtn.textContent = 'Activate';
+                            toggleBtn.dataset.minerAction = 'activate';
+                        }
+                    }
+
+                    updateCounters();
+                }
+            } else {
+                showToast(data.error || 'Operation failed', 'error');
+            }
+        })
+        .catch(error => {
+            showToast('Network error. Please try again.', 'error');
+            console.error('Error:', error);
+        });
+    }
+
+    // ═══════════════════════════════════════════
+    // DELETE MODAL
+    // Uses data-* attributes to avoid quote issues
+    // ═══════════════════════════════════════════
+    let pendingDeleteId = null;
+
+    function openDeleteModalFromBtn(btn) {
+        openDeleteModal(btn.dataset.minerId, btn.dataset.minerName);
+    }
+
+    function openDeleteModal(minerId, minerName) {
+        pendingDeleteId = minerId;
+        document.getElementById('deleteMinerName').textContent = minerName;
+        document.getElementById('deleteModal').classList.add('active');
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        document.getElementById('deleteModal').classList.remove('active');
+    }
+
+    function confirmDelete() {
+        if (!pendingDeleteId) return;
+
+        const minerId = pendingDeleteId;
+        closeDeleteModal();
+
+        const formData = new FormData();
+        formData.append('action', 'delete');
+
+        fetch(`/admin/miners/${minerId}/manage/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCSRFToken() },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+
+                const card = document.querySelector(`.miner-card[data-id="${minerId}"]`);
+                if (card) {
+                    card.style.transition = 'all 0.4s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.9) translateY(20px)';
+                    setTimeout(() => {
+                        card.remove();
+                        updateCounters();
+                        checkEmptyState();
+                    }, 400);
+                }
+            } else {
+                showToast(data.error || 'Deletion failed', 'error');
+            }
+        })
+        .catch(error => {
+            showToast('Network error. Please try again.', 'error');
+            console.error('Error:', error);
+        });
+    }
+
+    document.getElementById('deleteModal').addEventListener('click', function(e) {
+        if (e.target === this) closeDeleteModal();
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeDeleteModal();
+    });
+
+    // ═══════════════════════════════════════════
+    // SEARCH & FILTER
+    // ═══════════════════════════════════════════
+    function filterMiners() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const complianceFilter = document.getElementById('complianceFilter').value;
+        const cards = document.querySelectorAll('.miner-card');
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const name = (card.dataset.name || '').toLowerCase();
+            const username = (card.dataset.username || '').toLowerCase();
+            const employeeId = (card.dataset.employeeId || '').toLowerCase();
+            const status = card.dataset.status;
+            const compliance = parseFloat(card.dataset.compliance) || 0;
+
+            let matchesSearch = true;
+            let matchesStatus = true;
+            let matchesCompliance = true;
+
+            if (searchTerm) {
+                matchesSearch = name.includes(searchTerm) ||
+                               username.includes(searchTerm) ||
+                               employeeId.includes(searchTerm);
+            }
+
+            if (statusFilter !== 'all') {
+                matchesStatus = (status === statusFilter);
+            }
+
+            if (complianceFilter !== 'all') {
+                if (complianceFilter === 'high')        matchesCompliance = compliance >= 80;
+                else if (complianceFilter === 'medium') matchesCompliance = compliance >= 50 && compliance < 80;
+                else if (complianceFilter === 'low')    matchesCompliance = compliance < 50;
+            }
+
+            if (matchesSearch && matchesStatus && matchesCompliance) {
+                card.style.display = '';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        checkEmptyState(visibleCount);
+    }
+
+    // ═══════════════════════════════════════════
+    // UTILITY FUNCTIONS
+    // ═══════════════════════════════════════════
+    function updateCounters() {
+        const cards = document.querySelectorAll('.miner-card');
+        let activeCount = 0;
+        let inactiveCount = 0;
+
+        cards.forEach(card => {
+            if (card.dataset.status === 'active') activeCount++;
+            else inactiveCount++;
+        });
+
+        const activeEl  = document.getElementById('activeCount');
+        const inactiveEl = document.getElementById('inactiveCount');
+        const totalEl   = document.getElementById('totalCount');
+
+        if (activeEl)   activeEl.textContent   = activeCount;
+        if (inactiveEl) inactiveEl.textContent = inactiveCount;
+        if (totalEl)    totalEl.textContent    = cards.length;
+    }
+
+    function checkEmptyState(visibleCount) {
+        const grid = document.getElementById('minersGrid');
+        const existingEmpty = grid.querySelector('.empty-state');
+
+        if (visibleCount === undefined) {
+            const cards = grid.querySelectorAll('.miner-card');
+            visibleCount = 0;
+            cards.forEach(card => {
+                if (card.style.display !== 'none') visibleCount++;
+            });
+        }
+
+        if (visibleCount === 0 && !existingEmpty) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'empty-state';
+            emptyDiv.style.gridColumn = '1 / -1';
+            emptyDiv.innerHTML = `
+                <div class="empty-state-icon">&#128269;</div>
+                <h3>No Results Found</h3>
+                <p>No miners match your current search or filter criteria.</p>
+            `;
+            grid.appendChild(emptyDiv);
+        } else if (visibleCount > 0 && existingEmpty) {
+            existingEmpty.remove();
+        }
+    }
+
+    // ═══════════════════════════════════════════
+    // INITIALIZE — counts read from live DOM state
+    // ═══════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', function() {
+        updateCounters();
+    });
+</script>
+{% endblock %}

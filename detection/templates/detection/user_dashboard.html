@@ -1,0 +1,628 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}Personnel Dashboard - MineSafe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-card { animation: fadeUp 0.5s ease both; }
+    .glass-card:nth-of-type(2) { animation-delay: 0.1s; }
+
+    .dashboard-header { margin-bottom: 2.5rem; }
+
+    .welcome-text {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 2.2rem;
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        background: linear-gradient(135deg, var(--amber), var(--copper));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .employee-id {
+        color: #5a4e3e;
+        font-size: 0.82rem;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        font-weight: 500;
+    }
+
+    /* ─── STATS ─── */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.2rem;
+        margin-bottom: 2.5rem;
+    }
+
+    .stat-box {
+        background: rgba(14, 11, 7, 0.7);
+        border: 1px solid rgba(212,165,116,0.1);
+        padding: 2rem;
+        border-radius: 16px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        box-shadow:
+            -4px -4px 10px rgba(0,0,0,0.45),
+            4px 4px 10px rgba(50,36,14,0.1),
+            inset 0 1px 0 rgba(255,255,255,0.03);
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: fadeUp 0.5s ease both;
+    }
+
+    .stat-box:nth-child(1) { animation-delay: 0.05s; }
+    .stat-box:nth-child(2) { animation-delay: 0.1s; }
+    .stat-box:nth-child(3) { animation-delay: 0.15s; }
+    .stat-box:nth-child(4) { animation-delay: 0.2s; }
+
+    .stat-box::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 1px;
+        background: linear-gradient(90deg, transparent, var(--copper), transparent);
+        opacity: 0.7;
+    }
+
+    .stat-box::after {
+        content: '';
+        position: absolute;
+        bottom: -30px; left: 50%;
+        transform: translateX(-50%);
+        width: 100px; height: 100px;
+        background: radial-gradient(circle, rgba(184,115,51,0.1), transparent 70%);
+        opacity: 0;
+        transition: opacity 0.4s;
+    }
+
+    .stat-box:hover {
+        transform: translateY(-5px);
+        border-color: rgba(184,115,51,0.28);
+        box-shadow:
+            -6px -6px 14px rgba(0,0,0,0.5),
+            6px 6px 14px rgba(50,36,14,0.15),
+            0 20px 48px rgba(0,0,0,0.55);
+    }
+
+    .stat-box:hover::after { opacity: 1; }
+
+    .stat-value {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2.8rem;
+        font-weight: 800;
+        display: block;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--copper), var(--amber));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -1px;
+    }
+
+    .stat-label {
+        color: #5a4e3e;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        transition: color 0.3s;
+    }
+
+    .stat-box:hover .stat-label { color: #8a7a66; }
+
+    /* ═══════════════════════════════════════════
+       SCAN CTA CARD
+       ═══════════════════════════════════════════ */
+    .scan-cta {
+        position: relative;
+        overflow: hidden;
+        background: rgba(14, 11, 7, 0.75);
+        border: 1px solid rgba(184, 115, 51, 0.22);
+        border-radius: 20px;
+        padding: 2.8rem 3rem;
+        margin-bottom: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+        box-shadow:
+            -6px -6px 16px rgba(0,0,0,0.45),
+            6px 6px 16px rgba(50,36,14,0.12),
+            inset 0 1px 0 rgba(255,255,255,0.04);
+        animation: fadeUp 0.5s 0.18s ease both;
+        flex-wrap: wrap;
+    }
+
+    /* Radial glow behind icon */
+    .scan-cta::before {
+        content: '';
+        position: absolute;
+        left: -60px; top: 50%;
+        transform: translateY(-50%);
+        width: 320px; height: 320px;
+        background: radial-gradient(circle, rgba(184,115,51,0.08) 0%, transparent 65%);
+        pointer-events: none;
+    }
+
+    /* Diagonal stripe texture */
+    .scan-cta::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+            -52deg,
+            transparent, transparent 38px,
+            rgba(184,115,51,0.018) 38px,
+            rgba(184,115,51,0.018) 39px
+        );
+        pointer-events: none;
+    }
+
+    .scan-cta-left {
+        display: flex;
+        align-items: center;
+        gap: 1.8rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .scan-cta-icon {
+        width: 76px;
+        height: 76px;
+        border-radius: 20px;
+        background: rgba(10, 8, 4, 0.9);
+        border: 1px solid rgba(184, 115, 51, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow:
+            -4px -4px 10px rgba(0,0,0,0.5),
+            4px 4px 10px rgba(50,36,14,0.18),
+            0 0 28px rgba(184,115,51,0.12);
+        animation: iconPulse 3s ease-in-out infinite;
+    }
+
+    @keyframes iconPulse {
+        0%, 100% { box-shadow: -4px -4px 10px rgba(0,0,0,0.5), 4px 4px 10px rgba(50,36,14,0.18), 0 0 28px rgba(184,115,51,0.12); }
+        50%       { box-shadow: -4px -4px 10px rgba(0,0,0,0.5), 4px 4px 10px rgba(50,36,14,0.18), 0 0 44px rgba(184,115,51,0.28); }
+    }
+
+    .scan-cta-icon svg {
+        width: 36px;
+        height: 36px;
+        stroke: #b87333;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .scan-cta-text h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #e0d5c5;
+        letter-spacing: -0.3px;
+        margin-bottom: 0.4rem;
+    }
+
+    .scan-cta-text p {
+        color: #6a5e4e;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        max-width: 400px;
+    }
+
+    /* Live pulse dot */
+    .scan-cta-text p::before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #4ade80;
+        margin-right: 0.5rem;
+        vertical-align: middle;
+        animation: liveDot 1.8s ease-in-out infinite;
+    }
+
+    @keyframes liveDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .scan-cta-btn {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1.05rem 2.4rem;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--copper) 0%, var(--bronze) 100%);
+        color: #12100a;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-decoration: none;
+        border: 2px solid transparent;
+        box-shadow:
+            -4px -4px 10px rgba(0,0,0,0.45),
+            4px 4px 10px rgba(70,52,24,0.2),
+            0 8px 28px rgba(184,115,51,0.3),
+            inset 0 1px 0 rgba(255,255,255,0.18);
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    /* Shimmer sweep */
+    .scan-cta-btn::before {
+        content: '';
+        position: absolute;
+        top: 0; left: -80%;
+        width: 60%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+        transform: skewX(-20deg);
+        transition: left 0.55s ease;
+    }
+
+    .scan-cta-btn:hover::before { left: 140%; }
+
+    .scan-cta-btn:hover {
+        transform: translateY(-4px) scale(1.03);
+        box-shadow:
+            -5px -5px 14px rgba(0,0,0,0.5),
+            5px 5px 14px rgba(70,52,24,0.25),
+            0 18px 40px rgba(184,115,51,0.4),
+            inset 0 1px 0 rgba(255,255,255,0.22);
+        border-color: rgba(212,165,116,0.35);
+    }
+
+    .scan-cta-btn:active {
+        transform: translateY(0) scale(0.99);
+    }
+
+    .scan-cta-btn svg {
+        width: 18px;
+        height: 18px;
+        stroke: #12100a;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+        transition: transform 0.3s ease;
+    }
+
+    .scan-cta-btn:hover svg { transform: translateX(3px); }
+
+    @media (max-width: 680px) {
+        .scan-cta { flex-direction: column; align-items: flex-start; padding: 2rem; }
+        .scan-cta-btn { width: 100%; justify-content: center; }
+    }
+
+    /* ─── TABLE ─── */
+    .table-wrapper {
+        overflow-x: auto;
+        border-radius: 14px;
+        box-shadow: inset 0 0 0 1px rgba(212,165,116,0.08);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    thead { background: rgba(10, 8, 5, 0.8); }
+
+    th {
+        padding: 1.1rem 1.4rem;
+        text-align: left;
+        font-weight: 600;
+        color: #7a6a55;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        border-bottom: 1px solid rgba(212,165,116,0.1);
+    }
+
+    td {
+        padding: 1.1rem 1.4rem;
+        border-bottom: 1px solid rgba(255,255,255,0.03);
+        color: #b0a090;
+        font-size: 0.9rem;
+    }
+
+    tbody tr { transition: background 0.2s ease; }
+    tbody tr:hover { background: rgba(184,115,51,0.04); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ─── STATUS BADGES ─── */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.9rem;
+        border-radius: 7px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        box-shadow:
+            -2px -2px 5px rgba(0,0,0,0.3),
+            2px 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .status-granted {
+        background: rgba(20, 50, 30, 0.8);
+        border: 1px solid rgba(34,197,94,0.2);
+        color: #6ee7a0;
+    }
+
+    .status-denied {
+        background: rgba(50, 16, 16, 0.8);
+        border: 1px solid rgba(220,38,38,0.2);
+        color: #fca5a5;
+    }
+
+    /* ─── EQUIPMENT ICON CELLS ─── */
+    .equipment-icons {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .equip-svg {
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(14,11,7,0.7);
+        border: 1px solid rgba(184,115,51,0.12);
+        transition: all 0.2s ease;
+        flex-shrink: 0;
+    }
+
+    .equip-svg svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transition: stroke 0.2s ease;
+    }
+
+    .equip-svg.present {
+        background: rgba(20, 50, 30, 0.55);
+        border-color: rgba(34,197,94,0.22);
+    }
+    .equip-svg.present svg { stroke: #4ade80; }
+
+    .equip-svg.absent {
+        opacity: 0.28;
+    }
+    .equip-svg.absent svg { stroke: #6b7280; }
+
+    /* ─── NO DATA ─── */
+    .no-data {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #3a3028;
+    }
+
+    .no-data-icon {
+        width: 56px; height: 56px;
+        border-radius: 16px;
+        margin: 0 auto 1.5rem;
+        background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a3a28' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='16' y1='13' x2='8' y2='13'/%3E%3Cline x1='16' y1='17' x2='8' y2='17'/%3E%3Cpolyline points='10 9 9 9 8 9'/%3E%3C/svg%3E")
+            center / 26px no-repeat,
+            rgba(14,11,7,0.6);
+        border: 1px solid rgba(255,255,255,0.04);
+        box-shadow:
+            -3px -3px 7px rgba(0,0,0,0.4),
+            3px 3px 7px rgba(0,0,0,0.2);
+        font-size: 0;
+    }
+
+    .no-data p { font-size: 1rem; margin-bottom: 0.5rem; color: #4a3a28; }
+
+    .no-data a {
+        color: var(--copper);
+        text-decoration: none;
+        font-weight: 600;
+        border-bottom: 1px solid rgba(184,115,51,0.3);
+        transition: color 0.2s, border-color 0.2s;
+    }
+
+    .no-data a:hover { color: var(--amber); border-color: var(--amber); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Stats Card ── -->
+<div class="glass-card">
+    <div class="dashboard-header">
+        <h2 class="welcome-text">Welcome, {{ user.first_name|default:user.username }}</h2>
+        <p class="employee-id">Employee ID: {{ user.employee_id|default:"Not Assigned" }}</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            <span class="stat-value">{{ total_scans }}</span>
+            <span class="stat-label">Total Scans</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value">{{ access_granted }}</span>
+            <span class="stat-label">Access Granted</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value">{{ access_denied }}</span>
+            <span class="stat-label">Access Denied</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-value">{{ compliance_rate }}%</span>
+            <span class="stat-label">Compliance</span>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCAN CTA — prominent mid-page button
+     ═══════════════════════════════════════════ -->
+<div class="scan-cta">
+
+    <div class="scan-cta-left">
+        <!-- Crosshair / scan reticle icon -->
+        <div class="scan-cta-icon">
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="3"/>
+                <line x1="12" y1="2"  x2="12" y2="6"/>
+                <line x1="12" y1="18" x2="12" y2="22"/>
+                <line x1="2"  y1="12" x2="6"  y2="12"/>
+                <line x1="18" y1="12" x2="22" y2="12"/>
+            </svg>
+        </div>
+
+        <div class="scan-cta-text">
+            <h3>Equipment Verification Scan</h3>
+            <p>Camera detection is live and ready. Stand in front of the scanner with all your safety gear to gain mine access.</p>
+        </div>
+    </div>
+
+    <a href="{% url 'user_scan' %}" class="scan-cta-btn">
+        Start Scan
+        <svg viewBox="0 0 24 24">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+        </svg>
+    </a>
+
+</div>
+
+<!-- ── Recent Activity Card ── -->
+<div class="glass-card">
+    <h3 style="font-family: 'Space Grotesk', sans-serif; color: var(--amber); margin-bottom: 1.5rem;">Recent Activity</h3>
+    <p class="text-muted mb-3">Your last 10 equipment verification scans</p>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                    <th>Equipment</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in recent_scans %}
+                <tr>
+                    <td>{{ scan.timestamp|date:"M d, Y - H:i" }}</td>
+                    <td>
+                        {% if scan.access_granted %}
+                            <span class="status-badge status-granted">&#10003; Granted</span>
+                        {% else %}
+                            <span class="status-badge status-denied">&#10007; Denied</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="equipment-icons">
+
+                            <!-- Hard Hat -->
+                            <div class="equip-svg {% if scan.helmet_detected %}present{% else %}absent{% endif %}"
+                                 title="Hard Hat{% if not scan.helmet_detected %} (Missing){% endif %}">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M4 13C4 8.582 7.582 5 12 5s8 3.582 8 8"/>
+                                    <rect x="2" y="13" width="20" height="3" rx="1.5"/>
+                                    <line x1="12" y1="5" x2="12" y2="13" stroke-width="1" opacity="0.6"/>
+                                </svg>
+                            </div>
+
+                            <!-- Hi-Vis Vest -->
+                            <div class="equip-svg {% if scan.vest_detected %}present{% else %}absent{% endif %}"
+                                 title="Safety Vest{% if not scan.vest_detected %} (Missing){% endif %}">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M6 3 L3 8 L3 20 L9 20 L9 13 L15 13 L15 20 L21 20 L21 8 L18 3"/>
+                                    <path d="M9 3 L12 7 L15 3"/>
+                                    <line x1="3" y1="10" x2="9" y2="10" stroke-width="1.6"/>
+                                    <line x1="15" y1="10" x2="21" y2="10" stroke-width="1.6"/>
+                                </svg>
+                            </div>
+
+                            <!-- Safety Goggles -->
+                            <div class="equip-svg {% if scan.goggles_detected %}present{% else %}absent{% endif %}"
+                                 title="Safety Goggles{% if not scan.goggles_detected %} (Missing){% endif %}">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="2" y="9" width="8" height="6" rx="2"/>
+                                    <rect x="14" y="9" width="8" height="6" rx="2"/>
+                                    <path d="M10 12 L14 12"/>
+                                    <line x1="1" y1="12" x2="2" y2="12"/>
+                                    <line x1="22" y1="12" x2="23" y2="12"/>
+                                </svg>
+                            </div>
+
+                            <!-- Work Gloves -->
+                            <div class="equip-svg {% if scan.gloves_detected %}present{% else %}absent{% endif %}"
+                                 title="Work Gloves{% if not scan.gloves_detected %} (Missing){% endif %}">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M6 18 L4 10 Q4 8 6 8 L6 5 Q6 3.5 7.5 3.5 Q9 3.5 9 5 L9 8"/>
+                                    <path d="M9 8 L9 4 Q9 2.5 10.5 2.5 Q12 2.5 12 4 L12 8"/>
+                                    <path d="M12 8 L12 4 Q12 2.5 13.5 2.5 Q15 2.5 15 4 L15 8"/>
+                                    <path d="M15 8 L15 5 Q15 3.5 16.5 3.5 Q18 3.5 18 6 L18 14 Q18 19 12 19 Q6 19 6 18"/>
+                                    <line x1="4" y1="14" x2="18" y2="14" stroke-width="1.4"/>
+                                </svg>
+                            </div>
+
+                            <!-- Steel-Toe Boots -->
+                            <div class="equip-svg {% if scan.boots_detected %}present{% else %}absent{% endif %}"
+                                 title="Safety Boots{% if not scan.boots_detected %} (Missing){% endif %}">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M7 4 L7 14 Q7 17 10 17"/>
+                                    <path d="M5 19 L19 19 L19 17 L10 17 Q7 17 6.5 16 L6 15 L5 15 Z"/>
+                                    <path d="M14 17 L19 17 L19 19 L14 19 Z" stroke-width="1.8"/>
+                                </svg>
+                            </div>
+
+                        </div>
+                    </td>
+                    <td>
+                        {% if scan.all_equipment_present %}
+                            <span style="color: #6ee7a0;">All Present</span>
+                        {% else %}
+                            <span style="color: #fca5a5;">{{ scan.missing_equipment|join:", " }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">
+                        <div class="no-data">
+                            <div class="no-data-icon">&#128203;</div>
+                            <p>No scan history available</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">
+                                Visit <a href="{% url 'user_scan' %}">Equipment Check</a> to perform your first scan
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

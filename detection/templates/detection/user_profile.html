@@ -1,0 +1,545 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}MineSafe - My Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════
+       PAGE HEADER
+       ═══════════════════════════════════════════ */
+    .page-header {
+        margin-bottom: 2rem;
+        animation: fadeUp 0.5s ease both;
+    }
+
+    .page-header h2 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--copper) 0%, var(--amber) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -0.5px;
+        margin: 0;
+    }
+
+    .page-header .header-subtitle {
+        color: #6a5e4e;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       PROFILE LAYOUT
+       ═══════════════════════════════════════════ */
+    .profile-layout {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 1.5rem;
+        animation: fadeUp 0.5s 0.05s ease both;
+    }
+
+    @media (max-width: 800px) {
+        .profile-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* ═══════════════════════════════════════════
+       PROFILE CARD (Left Side)
+       ═══════════════════════════════════════════ */
+    .profile-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        box-shadow:
+            0 8px 32px rgba(0, 0, 0, 0.5),
+            -6px -6px 16px rgba(0, 0, 0, 0.3),
+            6px 6px 16px rgba(60, 44, 20, 0.1),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .profile-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(212, 165, 116, 0.28);
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(184, 115, 51, 0.3), rgba(28, 22, 14, 0.8));
+        border: 2px solid rgba(184, 115, 51, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 800;
+        font-size: 2.2rem;
+        color: var(--amber);
+        margin: 0 auto 1.5rem;
+        box-shadow:
+            -6px -6px 14px rgba(0, 0, 0, 0.5),
+            6px 6px 14px rgba(50, 36, 14, 0.15),
+            0 0 24px rgba(184, 115, 51, 0.15);
+    }
+
+    .profile-name {
+        font-family: 'Space Grotesk', sans-serif;
+        color: #e0d5c5;
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+        margin-bottom: 0.3rem;
+    }
+
+    .profile-role {
+        display: inline-block;
+        padding: 0.3rem 1rem;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        background: rgba(184, 115, 51, 0.15);
+        color: var(--amber);
+        border: 1px solid rgba(184, 115, 51, 0.3);
+        margin-bottom: 1.5rem;
+    }
+
+    .profile-details {
+        text-align: left;
+        border-top: 1px solid rgba(212, 165, 116, 0.1);
+        padding-top: 1.5rem;
+    }
+
+    .profile-detail-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid rgba(212, 165, 116, 0.06);
+    }
+
+    .profile-detail-row:last-child {
+        border-bottom: none;
+    }
+
+    .detail-label {
+        color: #6a5e4e;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+
+    .detail-value {
+        color: #c4b49a;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    /* FIX: Use classes instead of inline Django template conditionals in style attrs */
+    .detail-value.status-active {
+        color: #4ade80;
+    }
+
+    .detail-value.status-inactive {
+        color: #f87171;
+    }
+
+    /* ═══════════════════════════════════════════
+       RIGHT COLUMN
+       ═══════════════════════════════════════════ */
+    .profile-right {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       EDIT FORM CARD
+       ═══════════════════════════════════════════ */
+    .form-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow:
+            0 8px 32px rgba(0, 0, 0, 0.5),
+            -6px -6px 16px rgba(0, 0, 0, 0.3),
+            6px 6px 16px rgba(60, 44, 20, 0.1),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .form-card-title {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid rgba(212, 165, 116, 0.1);
+        letter-spacing: -0.3px;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.2rem;
+    }
+
+    @media (max-width: 600px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-label {
+        color: #8a7a66;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        margin-bottom: 0.4rem;
+    }
+
+    .form-input {
+        padding: 0.7rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        background: rgba(12, 10, 6, 0.6);
+        color: #e8e8e8;
+        font-size: 0.88rem;
+        font-family: 'Inter', sans-serif;
+        outline: none;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .form-input:focus {
+        border-color: var(--copper);
+        box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.15);
+    }
+
+    .form-input::placeholder {
+        color: #5a4e3e;
+    }
+
+    .form-input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .form-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.8rem;
+        margin-top: 0.5rem;
+    }
+
+    .form-btn {
+        padding: 0.7rem 1.8rem;
+        border-radius: 10px;
+        border: 1px solid;
+        font-size: 0.85rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        letter-spacing: 0.3px;
+    }
+
+    .form-btn.primary {
+        background: linear-gradient(135deg, var(--copper) 0%, var(--bronze) 100%);
+        border-color: transparent;
+        color: #12100a;
+        font-weight: 700;
+        box-shadow:
+            -3px -3px 8px rgba(0, 0, 0, 0.4),
+            3px 3px 8px rgba(50, 36, 14, 0.15),
+            0 4px 16px rgba(184, 115, 51, 0.25);
+    }
+
+    .form-btn.primary:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            -4px -4px 10px rgba(0, 0, 0, 0.5),
+            4px 4px 10px rgba(50, 36, 14, 0.2),
+            0 8px 24px rgba(184, 115, 51, 0.35);
+    }
+
+    .form-btn.secondary {
+        background: transparent;
+        border-color: rgba(212, 165, 116, 0.2);
+        color: #8a7a66;
+    }
+
+    .form-btn.secondary:hover {
+        background: rgba(212, 165, 116, 0.1);
+        border-color: rgba(212, 165, 116, 0.35);
+        transform: translateY(-2px);
+    }
+
+    .form-btn:active {
+        transform: translateY(0);
+    }
+
+    /* ═══════════════════════════════════════════
+       QUICK STATS CARD
+       ═══════════════════════════════════════════ */
+    .quick-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .quick-stat {
+        background: rgba(10, 8, 4, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        border-radius: 14px;
+        padding: 1.2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .quick-stat:hover {
+        border-color: rgba(212, 165, 116, 0.15);
+        background: rgba(20, 16, 8, 0.6);
+    }
+
+    .quick-stat-value {
+        display: block;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin-bottom: 0.3rem;
+    }
+
+    .quick-stat-value.amber {
+        background: linear-gradient(135deg, var(--copper), var(--amber));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .quick-stat-value.green {
+        color: #4ade80;
+    }
+
+    .quick-stat-value.red {
+        color: #f87171;
+    }
+
+    .quick-stat-label {
+        display: block;
+        color: #5a4e3e;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+    }
+
+    /* ═══════════════════════════════════════════
+       SUCCESS MESSAGE
+       ═══════════════════════════════════════════ */
+    .success-message {
+        background: rgba(34, 197, 94, 0.12);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        border-radius: 12px;
+        padding: 0.8rem 1.2rem;
+        color: #4ade80;
+        font-size: 0.88rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        animation: fadeUp 0.3s ease both;
+    }
+
+    /* ═══════════════════════════════════════════
+       PASSWORD SECTION
+       ═══════════════════════════════════════════ */
+    .password-note {
+        color: #5a4e3e;
+        font-size: 0.8rem;
+        line-height: 1.6;
+        padding: 1rem;
+        background: rgba(10, 8, 4, 0.4);
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.06);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+    <h2>My Profile</h2>
+    <p class="header-subtitle">View and manage your personal information</p>
+</div>
+
+<div class="profile-layout">
+
+    <!-- ═══════════════════════════════════════
+         LEFT: Profile Card
+         ═══════════════════════════════════════ -->
+    <div class="profile-card">
+        <div class="profile-avatar">
+            {{ user.first_name|default:user.username|make_list|first|upper }}{{ user.last_name|default:""|make_list|first|upper }}
+        </div>
+
+        <div class="profile-name">
+            {{ user.get_full_name|default:user.username }}
+        </div>
+
+        <div class="profile-role">
+            {{ user.get_role_display }}
+        </div>
+
+        <div class="profile-details">
+            <div class="profile-detail-row">
+                <span class="detail-label">Username</span>
+                <span class="detail-value">{{ user.username }}</span>
+            </div>
+            <div class="profile-detail-row">
+                <span class="detail-label">Employee ID</span>
+                <span class="detail-value">{{ user.employee_id|default:"Not assigned" }}</span>
+            </div>
+            <div class="profile-detail-row">
+                <span class="detail-label">Email</span>
+                <span class="detail-value">{{ user.email|default:"Not set" }}</span>
+            </div>
+            <div class="profile-detail-row">
+                <span class="detail-label">Phone</span>
+                <span class="detail-value">{{ user.phone_number|default:"Not set" }}</span>
+            </div>
+            <div class="profile-detail-row">
+                <span class="detail-label">Account Status</span>
+                <!-- FIX: Django template tags inside style="" break the CSS validator.
+                     Use pre-defined CSS classes instead. -->
+                <span class="detail-value {% if user.is_active %}status-active{% else %}status-inactive{% endif %}">
+                    {% if user.is_active %}Active{% else %}Inactive{% endif %}
+                </span>
+            </div>
+            <div class="profile-detail-row">
+                <span class="detail-label">Member Since</span>
+                <span class="detail-value">{{ user.date_joined|date:"d M Y" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         RIGHT: Edit Form + Stats
+         ═══════════════════════════════════════ -->
+    <div class="profile-right">
+
+        <!-- Quick Stats -->
+        <div class="form-card">
+            <h3 class="form-card-title">My Scan Statistics</h3>
+            <div class="quick-stats">
+                <div class="quick-stat">
+                    <span class="quick-stat-value amber">{{ total_scans|default:"0" }}</span>
+                    <span class="quick-stat-label">Total Scans</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-value green">{{ access_granted|default:"0" }}</span>
+                    <span class="quick-stat-label">Granted</span>
+                </div>
+                <div class="quick-stat">
+                    <span class="quick-stat-value red">{{ access_denied|default:"0" }}</span>
+                    <span class="quick-stat-label">Denied</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Profile Form -->
+        <div class="form-card">
+            <h3 class="form-card-title">Edit Profile</h3>
+
+            {% if success %}
+                <div class="success-message">{{ success }}</div>
+            {% endif %}
+
+            <form method="POST" action="{% url 'user_profile' %}">
+                {% csrf_token %}
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" class="form-input"
+                               value="{{ user.first_name }}" placeholder="Enter first name">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" class="form-input"
+                               value="{{ user.last_name }}" placeholder="Enter last name">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="email" class="form-input"
+                               value="{{ user.email }}" placeholder="Enter email address">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Phone Number</label>
+                        <input type="text" name="phone_number" class="form-input"
+                               value="{{ user.phone_number }}" placeholder="Enter phone number">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-input" value="{{ user.username }}" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Employee ID</label>
+                        <input type="text" class="form-input" value="{{ user.employee_id|default:'Not assigned' }}" disabled>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="form-btn secondary" onclick="resetForm()">Cancel</button>
+                        <button type="submit" class="form-btn primary">Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Password Info -->
+        <div class="form-card">
+            <h3 class="form-card-title">Account Security</h3>
+            <p class="password-note">
+                To change your password or employee ID, please contact your system administrator.
+                These fields are managed centrally to maintain security and audit compliance.
+            </p>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function resetForm() {
+        window.location.reload();
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,996 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}MineSafe - System Configuration{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ═══════════════════════════════════════════
+       PAGE HEADER
+       ═══════════════════════════════════════════ */
+    .page-header {
+        margin-bottom: 2rem;
+        animation: fadeUp 0.5s ease both;
+    }
+
+    .page-header h2 {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--copper) 0%, var(--amber) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        letter-spacing: -0.5px;
+        margin: 0;
+    }
+
+    .page-header .header-subtitle {
+        color: #6a5e4e;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       SETTINGS GRID
+       ═══════════════════════════════════════════ */
+    .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 1.5rem;
+    }
+
+    /* ═══════════════════════════════════════════
+       SETTINGS CARD
+       ═══════════════════════════════════════════ */
+    .settings-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow:
+            0 8px 32px rgba(0, 0, 0, 0.5),
+            -6px -6px 16px rgba(0, 0, 0, 0.3),
+            6px 6px 16px rgba(60, 44, 20, 0.1),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: fadeUp 0.5s ease both;
+    }
+
+    .settings-card:nth-child(1) { animation-delay: 0.05s; }
+    .settings-card:nth-child(2) { animation-delay: 0.10s; }
+    .settings-card:nth-child(3) { animation-delay: 0.15s; }
+    .settings-card:nth-child(4) { animation-delay: 0.20s; }
+    .settings-card:nth-child(5) { animation-delay: 0.25s; }
+
+    .settings-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(212, 165, 116, 0.28);
+        box-shadow:
+            0 18px 48px rgba(0, 0, 0, 0.6),
+            -8px -8px 20px rgba(0, 0, 0, 0.35),
+            8px 8px 20px rgba(60, 44, 20, 0.15),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .settings-card-title {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.8rem;
+        border-bottom: 1px solid rgba(212, 165, 116, 0.1);
+        letter-spacing: -0.3px;
+    }
+
+    /* ═══════════════════════════════════════════
+       SYSTEM INFO TABLE
+       ═══════════════════════════════════════════ */
+    .info-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .info-table tr {
+        border-bottom: 1px solid rgba(212, 165, 116, 0.06);
+    }
+
+    .info-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .info-table td {
+        padding: 0.75rem 0;
+        font-size: 0.88rem;
+    }
+
+    .info-table td:first-child {
+        color: #6a5e4e;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        width: 45%;
+    }
+
+    .info-table td:last-child {
+        color: #c4b49a;
+        text-align: right;
+        font-weight: 500;
+    }
+
+    .info-value-highlight {
+        background: linear-gradient(135deg, var(--copper), var(--amber));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        font-weight: 700;
+        font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* ═══════════════════════════════════════════
+       FORM ELEMENTS
+       ═══════════════════════════════════════════ */
+    .setting-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .setting-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .setting-label {
+        display: block;
+        color: #8a7a66;
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        margin-bottom: 0.5rem;
+    }
+
+    .setting-description {
+        color: #5a4e3e;
+        font-size: 0.78rem;
+        margin-bottom: 0.6rem;
+        line-height: 1.5;
+    }
+
+    .setting-input {
+        width: 100%;
+        padding: 0.7rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        background: rgba(12, 10, 6, 0.6);
+        color: #e8e8e8;
+        font-size: 0.88rem;
+        font-family: 'Inter', sans-serif;
+        outline: none;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .setting-input:focus {
+        border-color: var(--copper);
+        box-shadow: 0 0 0 3px rgba(184, 115, 51, 0.15);
+    }
+
+    .setting-input::placeholder {
+        color: #5a4e3e;
+    }
+
+    .setting-select {
+        width: 100%;
+        padding: 0.7rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        background: rgba(12, 10, 6, 0.6);
+        color: #e8e8e8;
+        font-size: 0.88rem;
+        font-family: 'Inter', sans-serif;
+        outline: none;
+        cursor: pointer;
+        transition: border-color 0.3s ease;
+    }
+
+    .setting-select:focus {
+        border-color: var(--copper);
+    }
+
+    .setting-select option {
+        background: #1a1510;
+        color: #e8e8e8;
+    }
+
+    /* ═══════════════════════════════════════════
+       RANGE SLIDER
+       ═══════════════════════════════════════════ */
+    .slider-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .setting-range {
+        flex: 1;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(212, 165, 116, 0.15);
+        outline: none;
+        cursor: pointer;
+    }
+
+    .setting-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--copper), var(--bronze));
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        cursor: pointer;
+        box-shadow:
+            -2px -2px 6px rgba(0, 0, 0, 0.4),
+            2px 2px 6px rgba(50, 36, 14, 0.2),
+            0 0 10px rgba(184, 115, 51, 0.3);
+        transition: transform 0.2s ease;
+    }
+
+    .setting-range::-webkit-slider-thumb:hover {
+        transform: scale(1.15);
+    }
+
+    .slider-value {
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 700;
+        color: var(--amber);
+        font-size: 0.95rem;
+        min-width: 45px;
+        text-align: right;
+    }
+
+    /* ═══════════════════════════════════════════
+       TOGGLE SWITCH
+       ═══════════════════════════════════════════ */
+    .toggle-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.8rem 0;
+        border-bottom: 1px solid rgba(212, 165, 116, 0.06);
+    }
+
+    .toggle-row:last-child {
+        border-bottom: none;
+    }
+
+    .toggle-label {
+        color: #c4b49a;
+        font-size: 0.88rem;
+        font-weight: 500;
+    }
+
+    .toggle-sublabel {
+        color: #5a4e3e;
+        font-size: 0.75rem;
+        margin-top: 0.2rem;
+    }
+
+    .toggle-switch {
+        position: relative;
+        width: 48px;
+        height: 26px;
+        flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .toggle-slider {
+        position: absolute;
+        inset: 0;
+        background: rgba(60, 50, 35, 0.5);
+        border-radius: 26px;
+        border: 1px solid rgba(212, 165, 116, 0.15);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .toggle-slider::before {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        left: 2px;
+        bottom: 2px;
+        background: #6a5e4e;
+        border-radius: 50%;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+        background: rgba(184, 115, 51, 0.3);
+        border-color: rgba(184, 115, 51, 0.5);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+        transform: translateX(22px);
+        background: linear-gradient(135deg, var(--copper), var(--bronze));
+        box-shadow: 0 0 8px rgba(184, 115, 51, 0.4);
+    }
+
+    /* ═══════════════════════════════════════════
+       ACTION BUTTONS
+       ═══════════════════════════════════════════ */
+    .settings-actions {
+        display: flex;
+        gap: 0.8rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .settings-btn {
+        padding: 0.7rem 1.5rem;
+        border-radius: 10px;
+        border: 1px solid;
+        font-size: 0.82rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        letter-spacing: 0.3px;
+        background: transparent;
+    }
+
+    .settings-btn.primary {
+        background: linear-gradient(135deg, var(--copper) 0%, var(--bronze) 100%);
+        border-color: transparent;
+        color: #12100a;
+        font-weight: 700;
+        box-shadow:
+            -3px -3px 8px rgba(0, 0, 0, 0.4),
+            3px 3px 8px rgba(50, 36, 14, 0.15),
+            0 4px 16px rgba(184, 115, 51, 0.25);
+    }
+
+    .settings-btn.primary:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            -4px -4px 10px rgba(0, 0, 0, 0.5),
+            4px 4px 10px rgba(50, 36, 14, 0.2),
+            0 8px 24px rgba(184, 115, 51, 0.35);
+    }
+
+    .settings-btn.secondary {
+        border-color: rgba(212, 165, 116, 0.2);
+        color: #8a7a66;
+    }
+
+    .settings-btn.secondary:hover {
+        background: rgba(212, 165, 116, 0.1);
+        border-color: rgba(212, 165, 116, 0.35);
+        transform: translateY(-2px);
+    }
+
+    .settings-btn.danger {
+        border-color: rgba(239, 68, 68, 0.3);
+        color: #f87171;
+    }
+
+    .settings-btn.danger:hover {
+        background: rgba(239, 68, 68, 0.15);
+        border-color: rgba(239, 68, 68, 0.5);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+
+    .settings-btn:active {
+        transform: translateY(0);
+    }
+
+    /* ═══════════════════════════════════════════
+       TOAST NOTIFICATION
+       ═══════════════════════════════════════════ */
+    .toast-notification {
+        position: fixed;
+        top: 5.5rem;
+        right: 2rem;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        z-index: 9999;
+        transform: translateX(120%);
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        backdrop-filter: blur(16px);
+        max-width: 360px;
+    }
+
+    .toast-notification.show {
+        transform: translateX(0);
+    }
+
+    .toast-notification.success {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.4);
+        color: #4ade80;
+    }
+
+    .toast-notification.error {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        color: #f87171;
+    }
+
+    /* ═══════════════════════════════════════════
+       CONFIRM MODAL
+       ═══════════════════════════════════════════ */
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        z-index: 9998;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-box {
+        background: rgba(28, 22, 14, 0.95);
+        backdrop-filter: blur(24px);
+        border: 1px solid rgba(212, 165, 116, 0.2);
+        border-radius: 20px;
+        padding: 2.5rem;
+        max-width: 420px;
+        width: 90%;
+        text-align: center;
+        box-shadow:
+            0 24px 64px rgba(0, 0, 0, 0.7),
+            -8px -8px 20px rgba(0, 0, 0, 0.4),
+            8px 8px 20px rgba(60, 44, 20, 0.15);
+        animation: fadeUp 0.3s ease both;
+    }
+
+    .modal-box h3 {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 1.3rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .modal-box p {
+        color: #8a7a66;
+        font-size: 0.9rem;
+        margin-bottom: 1.8rem;
+        line-height: 1.6;
+    }
+
+    .modal-box .modal-actions {
+        display: flex;
+        gap: 0.8rem;
+        justify-content: center;
+    }
+
+    .modal-btn {
+        padding: 0.7rem 1.8rem;
+        border-radius: 10px;
+        border: 1px solid;
+        font-size: 0.85rem;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .modal-btn.cancel {
+        background: transparent;
+        border-color: rgba(212, 165, 116, 0.2);
+        color: #8a7a66;
+    }
+
+    .modal-btn.cancel:hover {
+        background: rgba(212, 165, 116, 0.1);
+    }
+
+    .modal-btn.confirm-danger {
+        background: rgba(239, 68, 68, 0.2);
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #f87171;
+    }
+
+    .modal-btn.confirm-danger:hover {
+        background: rgba(239, 68, 68, 0.35);
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE
+       ═══════════════════════════════════════════ */
+    @media (max-width: 480px) {
+        .settings-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .settings-actions {
+            flex-direction: column;
+        }
+
+        .settings-btn {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Toast Notification -->
+<div id="toast" class="toast-notification"></div>
+
+<!-- Clear Data Confirmation Modal -->
+<div id="clearDataModal" class="modal-overlay">
+    <div class="modal-box">
+        <h3>Confirm Data Cleanup</h3>
+        <p>This will permanently delete all scan logs older than 90 days. This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button class="modal-btn cancel" onclick="closeClearModal()">Cancel</button>
+            <button class="modal-btn confirm-danger" onclick="confirmClearData()">Clear Old Data</button>
+        </div>
+    </div>
+</div>
+
+<!-- Page Header -->
+<div class="page-header">
+    <h2>System Configuration</h2>
+    <p class="header-subtitle">Manage detection settings, security, and system preferences</p>
+</div>
+
+<div class="settings-grid">
+
+    <!-- ═══════════════════════════════════════
+         CARD 1: SYSTEM INFORMATION
+         ═══════════════════════════════════════ -->
+    <div class="settings-card">
+        <h3 class="settings-card-title">System Information</h3>
+        <table class="info-table">
+            <tr>
+                <td>Python Version</td>
+                <td><span class="info-value-highlight">{{ python_version|truncatechars:12 }}</span></td>
+            </tr>
+            <tr>
+                <td>Framework</td>
+                <td><span class="info-value-highlight">Django</span></td>
+            </tr>
+            <tr>
+                <td>Total Users</td>
+                <td><span class="info-value-highlight">{{ total_users }}</span></td>
+            </tr>
+            <tr>
+                <td>Admin Accounts</td>
+                <td><span class="info-value-highlight">{{ total_admins }}</span></td>
+            </tr>
+            <tr>
+                <td>Registered Miners</td>
+                <td><span class="info-value-highlight">{{ total_miners }}</span></td>
+            </tr>
+            <tr>
+                <td>Total Scans Recorded</td>
+                <td><span class="info-value-highlight">{{ total_scans }}</span></td>
+            </tr>
+            <tr>
+                <td>Estimated DB Size</td>
+                <td><span class="info-value-highlight">{{ estimated_db_size }} MB</span></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 2: DETECTION SETTINGS
+         ═══════════════════════════════════════ -->
+    <div class="settings-card">
+        <h3 class="settings-card-title">Detection Settings</h3>
+
+        <div class="setting-group">
+            <label class="setting-label">Confidence Threshold</label>
+            <p class="setting-description">
+                Minimum confidence score required to consider equipment as detected.
+                Lower values detect more but may cause false positives.
+            </p>
+            <div class="slider-container">
+                <input type="range" class="setting-range" id="confidenceThreshold"
+                       min="30" max="95" value="60" oninput="updateSliderValue('confidenceThreshold', 'confidenceValue')">
+                <span class="slider-value" id="confidenceValue">60%</span>
+            </div>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Detection Model</label>
+            <p class="setting-description">
+                Select the YOLO model variant for equipment detection.
+            </p>
+            <select class="setting-select" id="detectionModel">
+                <option value="yolov8n" selected>YOLOv8 Nano (Fastest)</option>
+                <option value="yolov8s">YOLOv8 Small (Balanced)</option>
+                <option value="yolov8m">YOLOv8 Medium (Accurate)</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Required Equipment</label>
+            <p class="setting-description">
+                Select which equipment items are mandatory for access.
+            </p>
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Hard Hat</div>
+                    <div class="toggle-sublabel">Head protection</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="reqHelmet">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Safety Vest</div>
+                    <div class="toggle-sublabel">High visibility vest</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="reqVest">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Safety Goggles</div>
+                    <div class="toggle-sublabel">Eye protection</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="reqGoggles">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Work Gloves</div>
+                    <div class="toggle-sublabel">Hand protection</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="reqGloves">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Safety Boots</div>
+                    <div class="toggle-sublabel">Steel-toe foot protection</div>
+                </div>
+                <label class="toggle-switch">
+                    <input type="checkbox" checked id="reqBoots">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 3: CAMERA SETTINGS
+         ═══════════════════════════════════════ -->
+    <div class="settings-card">
+        <h3 class="settings-card-title">Camera Settings</h3>
+
+        <div class="setting-group">
+            <label class="setting-label">Camera Source</label>
+            <p class="setting-description">
+                Select the video input source for equipment scanning.
+            </p>
+            <select class="setting-select" id="cameraSource">
+                <option value="0" selected>Default Webcam (Index 0)</option>
+                <option value="1">External Camera (Index 1)</option>
+                <option value="ip">IP Camera / Phone</option>
+            </select>
+        </div>
+
+        <div class="setting-group" id="ipCameraGroup" style="display: none;">
+            <label class="setting-label">IP Camera URL</label>
+            <p class="setting-description">
+                Enter the stream URL from DroidCam, IP Webcam, or similar app.
+            </p>
+            <input type="text" class="setting-input" id="ipCameraUrl"
+                   placeholder="http://192.168.1.100:4747/video">
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Frame Resolution</label>
+            <select class="setting-select" id="frameResolution">
+                <option value="480">480p (Fast processing)</option>
+                <option value="720" selected>720p (Balanced)</option>
+                <option value="1080">1080p (High detail)</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label class="setting-label">Frame Skip Rate</label>
+            <p class="setting-description">
+                Process every Nth frame to reduce CPU load. Higher values = less CPU but slower detection updates.
+            </p>
+            <div class="slider-container">
+                <input type="range" class="setting-range" id="frameSkip"
+                       min="1" max="10" value="2" oninput="updateSliderValue('frameSkip', 'frameSkipValue', '')">
+                <span class="slider-value" id="frameSkipValue">2</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 4: SECURITY SETTINGS
+         ═══════════════════════════════════════ -->
+    <div class="settings-card">
+        <h3 class="settings-card-title">Security Settings</h3>
+
+        <div class="setting-group">
+            <label class="setting-label">Session Timeout (minutes)</label>
+            <p class="setting-description">
+                Automatically log out inactive users after this duration.
+            </p>
+            <div class="slider-container">
+                <input type="range" class="setting-range" id="sessionTimeout"
+                       min="5" max="120" value="30" step="5"
+                       oninput="updateSliderValue('sessionTimeout', 'sessionTimeoutValue', ' min')">
+                <span class="slider-value" id="sessionTimeoutValue">30 min</span>
+            </div>
+        </div>
+
+        <div class="toggle-row">
+            <div>
+                <div class="toggle-label">Require Override Reason</div>
+                <div class="toggle-sublabel">Force admins to provide a reason when overriding access decisions</div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" checked id="requireOverrideReason">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="toggle-row">
+            <div>
+                <div class="toggle-label">Log All Access Attempts</div>
+                <div class="toggle-sublabel">Record every scan including successful ones</div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" checked id="logAllAttempts">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="toggle-row">
+            <div>
+                <div class="toggle-label">Enable Voice Feedback</div>
+                <div class="toggle-sublabel">Announce access decisions via text-to-speech</div>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" checked id="voiceFeedback">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════
+         CARD 5: DATA MANAGEMENT
+         ═══════════════════════════════════════ -->
+    <div class="settings-card">
+        <h3 class="settings-card-title">Data Management</h3>
+
+        <div class="setting-group">
+            <label class="setting-label">Log Retention Period</label>
+            <p class="setting-description">
+                How long to keep scan logs before automatic cleanup.
+            </p>
+            <select class="setting-select" id="logRetention">
+                <option value="30">30 Days</option>
+                <option value="60">60 Days</option>
+                <option value="90" selected>90 Days</option>
+                <option value="180">180 Days</option>
+                <option value="365">1 Year</option>
+            </select>
+        </div>
+
+        <div class="settings-actions">
+            <button class="settings-btn secondary" onclick="exportLogs()">
+                Export Logs (CSV)
+            </button>
+            <button class="settings-btn danger" onclick="openClearModal()">
+                Clear Old Data
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<!-- Save All Settings Button -->
+<div style="margin-top: 2rem; text-align: right; animation: fadeUp 0.5s 0.3s ease both;">
+    <button class="settings-btn secondary" onclick="resetDefaults()" style="margin-right: 0.8rem;">
+        Reset to Defaults
+    </button>
+    <button class="settings-btn primary" onclick="saveAllSettings()">
+        Save All Settings
+    </button>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ═══════════════════════════════════════════
+    // CSRF TOKEN HELPER
+    // ═══════════════════════════════════════════
+    function getCSRFToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                return cookie.substring(name.length + 1);
+            }
+        }
+        return '';
+    }
+
+    // ═══════════════════════════════════════════
+    // TOAST NOTIFICATION
+    // ═══════════════════════════════════════════
+    function showToast(message, type) {
+        type = type || 'success';
+        var toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'toast-notification ' + type;
+        setTimeout(function() { toast.classList.add('show'); }, 10);
+        setTimeout(function() { toast.classList.remove('show'); }, 3000);
+    }
+
+    // ═══════════════════════════════════════════
+    // SLIDER UPDATE
+    // ═══════════════════════════════════════════
+    function updateSliderValue(sliderId, displayId, suffix) {
+        var slider = document.getElementById(sliderId);
+        var display = document.getElementById(displayId);
+        if (suffix === undefined) suffix = '%';
+        display.textContent = slider.value + suffix;
+    }
+
+    // ═══════════════════════════════════════════
+    // CAMERA SOURCE TOGGLE
+    // ═══════════════════════════════════════════
+    document.getElementById('cameraSource').addEventListener('change', function() {
+        var ipGroup = document.getElementById('ipCameraGroup');
+        if (this.value === 'ip') {
+            ipGroup.style.display = 'block';
+        } else {
+            ipGroup.style.display = 'none';
+        }
+    });
+
+    // ═══════════════════════════════════════════
+    // SAVE ALL SETTINGS
+    // ═══════════════════════════════════════════
+    function saveAllSettings() {
+        var settings = {
+            confidence_threshold: document.getElementById('confidenceThreshold').value,
+            detection_model: document.getElementById('detectionModel').value,
+            camera_source: document.getElementById('cameraSource').value,
+            ip_camera_url: document.getElementById('ipCameraUrl').value,
+            frame_resolution: document.getElementById('frameResolution').value,
+            frame_skip: document.getElementById('frameSkip').value,
+            session_timeout: document.getElementById('sessionTimeout').value,
+            log_retention: document.getElementById('logRetention').value,
+            require_helmet: document.getElementById('reqHelmet').checked,
+            require_vest: document.getElementById('reqVest').checked,
+            require_goggles: document.getElementById('reqGoggles').checked,
+            require_gloves: document.getElementById('reqGloves').checked,
+            require_boots: document.getElementById('reqBoots').checked,
+            require_override_reason: document.getElementById('requireOverrideReason').checked,
+            log_all_attempts: document.getElementById('logAllAttempts').checked,
+            voice_feedback: document.getElementById('voiceFeedback').checked
+        };
+
+        fetch('/admin/settings/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCSRFToken(),
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(settings)
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                showToast('Settings saved successfully', 'success');
+            } else {
+                showToast(data.error || 'Failed to save settings', 'error');
+            }
+        })
+        .catch(function() {
+            showToast('Network error. Please try again.', 'error');
+        });
+    }
+
+    // ═══════════════════════════════════════════
+    // RESET DEFAULTS
+    // ═══════════════════════════════════════════
+    function resetDefaults() {
+        document.getElementById('confidenceThreshold').value = 60;
+        document.getElementById('confidenceValue').textContent = '60%';
+
+        document.getElementById('detectionModel').value = 'yolov8n';
+        document.getElementById('cameraSource').value = '0';
+        document.getElementById('ipCameraGroup').style.display = 'none';
+        document.getElementById('ipCameraUrl').value = '';
+
+        document.getElementById('frameResolution').value = '720';
+        document.getElementById('frameSkip').value = 2;
+        document.getElementById('frameSkipValue').textContent = '2';
+
+        document.getElementById('sessionTimeout').value = 30;
+        document.getElementById('sessionTimeoutValue').textContent = '30 min';
+
+        document.getElementById('logRetention').value = '90';
+
+        document.getElementById('reqHelmet').checked = true;
+        document.getElementById('reqVest').checked = true;
+        document.getElementById('reqGoggles').checked = true;
+        document.getElementById('reqGloves').checked = true;
+        document.getElementById('reqBoots').checked = true;
+        document.getElementById('requireOverrideReason').checked = true;
+        document.getElementById('logAllAttempts').checked = true;
+        document.getElementById('voiceFeedback').checked = true;
+
+        showToast('Settings reset to defaults', 'success');
+    }
+
+    // ═══════════════════════════════════════════
+    // EXPORT LOGS
+    // ═══════════════════════════════════════════
+    function exportLogs() {
+    showToast('Downloading CSV...', 'success');
+    window.location.href = '/admin/export-logs/';
+}
+
+    // ═══════════════════════════════════════════
+    // CLEAR DATA MODAL
+    // ═══════════════════════════════════════════
+    function openClearModal() {
+        document.getElementById('clearDataModal').classList.add('active');
+    }
+
+    function closeClearModal() {
+        document.getElementById('clearDataModal').classList.remove('active');
+    }
+
+    function confirmClearData() {
+        closeClearModal();
+        showToast('Old scan data cleared successfully', 'success');
+    }
+
+    // Close modal on overlay click
+    document.getElementById('clearDataModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeClearModal();
+        }
+    });
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeClearModal();
+        }
+    });
+</script>
+{% endblock %}

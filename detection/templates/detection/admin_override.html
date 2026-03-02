@@ -1,0 +1,747 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}Access Override - MineSafe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .override-header {
+        margin-bottom: 2rem;
+    }
+    
+    .override-title {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 2.2rem;
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+    }
+    
+    .sections-container {
+        display: grid;
+        gap: 2rem;
+    }
+    
+    .section-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 2rem;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .section-title {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .badge-count {
+        background: rgba(220, 38, 38, 0.2);
+        color: #fca5a5;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+    
+    .scan-item {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .scan-item:hover {
+        background: rgba(184, 115, 51, 0.1);
+        border-color: rgba(184, 115, 51, 0.3);
+    }
+    
+    .scan-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 1rem;
+    }
+    
+    .miner-info h4 {
+        color: #d4d4d4;
+        font-size: 1.1rem;
+        margin-bottom: 0.3rem;
+    }
+    
+    .miner-info p {
+        color: #999;
+        font-size: 0.85rem;
+    }
+    
+    .scan-time {
+        color: #b3b3b3;
+        font-size: 0.9rem;
+    }
+    
+    .equipment-status {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .equipment-badge {
+        text-align: center;
+        padding: 0.5rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+    
+    .equipment-badge.present {
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+    }
+    
+    .equipment-badge.missing {
+        background: rgba(220, 38, 38, 0.15);
+        color: #fca5a5;
+    }
+    
+    .override-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .btn-override {
+        flex: 1;
+        padding: 0.8rem;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        font-size: 0.9rem;
+    }
+    
+    .btn-grant {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: white;
+    }
+    
+    .btn-grant:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+    }
+    
+    .btn-deny {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        color: white;
+    }
+    
+    .btn-deny:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+    }
+    
+    .reason-input {
+        width: 100%;
+        padding: 0.8rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #d4d4d4;
+        font-family: inherit;
+        margin-top: 0.5rem;
+        resize: vertical;
+    }
+    
+    .reason-input:focus {
+        outline: none;
+        border-color: var(--copper);
+        background: rgba(255, 255, 255, 0.08);
+    }
+    
+    .override-history-item {
+        background: rgba(255, 255, 255, 0.02);
+        border-left: 3px solid;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+    
+    .override-history-item.granted {
+        border-left-color: #22c55e;
+    }
+    
+    .override-history-item.denied {
+        border-left-color: #ef4444;
+    }
+    
+    .override-meta {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+        color: #999;
+    }
+    
+    .no-data {
+        text-align: center;
+        padding: 3rem;
+        color: #666;
+    }
+    
+    .success-message {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        color: #86efac;
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        display: none;
+    }
+
+    /* ═══════════════════════════════════════════
+       CUSTOM CONFIRM MODAL
+       ═══════════════════════════════════════════ */
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .modal-box {
+        background: linear-gradient(145deg, rgba(28, 22, 14, 0.98), rgba(20, 16, 10, 0.98));
+        border: 1px solid rgba(184, 115, 51, 0.35);
+        border-radius: 20px;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 460px;
+        box-shadow:
+            0 24px 60px rgba(0, 0, 0, 0.7),
+            0 0 0 1px rgba(255, 255, 255, 0.04),
+            inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        transform: translateY(20px) scale(0.97);
+        transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        position: relative;
+    }
+
+    .modal-overlay.active .modal-box {
+        transform: translateY(0) scale(1);
+    }
+
+    .modal-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin: 0 auto 1.5rem;
+    }
+
+    .modal-icon.grant {
+        background: rgba(34, 197, 94, 0.15);
+        border: 2px solid rgba(34, 197, 94, 0.4);
+        color: #86efac;
+    }
+
+    .modal-icon.deny {
+        background: rgba(239, 68, 68, 0.15);
+        border: 2px solid rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+    }
+
+    .modal-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.5rem;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.3px;
+    }
+
+    .modal-title.grant { color: #86efac; }
+    .modal-title.deny  { color: #fca5a5; }
+
+    .modal-subtitle {
+        text-align: center;
+        color: #999;
+        font-size: 0.95rem;
+        margin-bottom: 1.8rem;
+        line-height: 1.5;
+    }
+
+    .modal-miner-card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .modal-miner-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, rgba(184,115,51,0.4), rgba(212,165,116,0.2));
+        border: 1px solid rgba(184,115,51,0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--amber);
+        flex-shrink: 0;
+    }
+
+    .modal-miner-name {
+        font-weight: 600;
+        color: #d4d4d4;
+        font-size: 1rem;
+    }
+
+    .modal-miner-id {
+        color: #888;
+        font-size: 0.82rem;
+        margin-top: 0.15rem;
+    }
+
+    .modal-reason-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #a0a0a0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+    }
+
+    .modal-reason-input {
+        width: 100%;
+        padding: 0.85rem 1rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        color: #d4d4d4;
+        font-family: inherit;
+        font-size: 0.95rem;
+        resize: none;
+        transition: border-color 0.2s, background 0.2s;
+        box-sizing: border-box;
+    }
+
+    .modal-reason-input:focus {
+        outline: none;
+        border-color: rgba(184, 115, 51, 0.6);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .modal-reason-input::placeholder { color: #555; }
+
+    .modal-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.85rem;
+        margin-top: 1.5rem;
+    }
+
+    .modal-btn {
+        padding: 0.9rem;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        letter-spacing: 0.3px;
+    }
+
+    .modal-btn-cancel {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #b3b3b3;
+    }
+
+    .modal-btn-cancel:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #d4d4d4;
+    }
+
+    .modal-btn-confirm-grant {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: white;
+    }
+
+    .modal-btn-confirm-grant:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45);
+    }
+
+    .modal-btn-confirm-deny {
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        color: white;
+    }
+
+    .modal-btn-confirm-deny:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45);
+    }
+
+    .modal-divider {
+        border: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        margin: 1.5rem 0 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card">
+    <div class="override-header">
+        <h2 class="override-title">Access Override Control</h2>
+        <p class="text-muted">Review and manually approve or deny access requests</p>
+    </div>
+    
+    <div id="success-message" class="success-message"></div>
+</div>
+
+<div class="sections-container">
+    <div class="section-card">
+        <div class="section-header">
+            <h3 class="section-title">Pending Review</h3>
+            <span class="badge-count">{{ pending_scans.count }} Pending</span>
+        </div>
+        
+        {% for scan in pending_scans %}
+        <div class="scan-item" id="scan-{{ scan.id }}">
+            <div class="scan-header">
+                <div class="miner-info">
+                    <h4>{{ scan.user.get_full_name|default:scan.user.username }}</h4>
+                    <p>Employee ID: {{ scan.user.employee_id|default:"N/A" }}</p>
+                </div>
+                <div class="scan-time">
+                    {{ scan.timestamp|date:"M d, Y - H:i" }}
+                </div>
+            </div>
+            
+            <div class="equipment-status">
+                <div class="equipment-badge {% if scan.helmet_detected %}present{% else %}missing{% endif %}">
+                    {% if scan.helmet_detected %}✓{% else %}✗{% endif %} Helmet
+                </div>
+                <div class="equipment-badge {% if scan.vest_detected %}present{% else %}missing{% endif %}">
+                    {% if scan.vest_detected %}✓{% else %}✗{% endif %} Vest
+                </div>
+                <div class="equipment-badge {% if scan.goggles_detected %}present{% else %}missing{% endif %}">
+                    {% if scan.goggles_detected %}✓{% else %}✗{% endif %} Goggles
+                </div>
+                <div class="equipment-badge {% if scan.gloves_detected %}present{% else %}missing{% endif %}">
+                    {% if scan.gloves_detected %}✓{% else %}✗{% endif %} Gloves
+                </div>
+                <div class="equipment-badge {% if scan.boots_detected %}present{% else %}missing{% endif %}">
+                    {% if scan.boots_detected %}✓{% else %}✗{% endif %} Boots
+                </div>
+            </div>
+            
+            <p style="color: #fca5a5; font-size: 0.9rem; margin-bottom: 0.5rem;">
+                Missing: {{ scan.missing_equipment|join:", " }}
+            </p>
+            
+            <textarea 
+                class="reason-input" 
+                placeholder="Enter reason for override (optional)"
+                id="reason-{{ scan.id }}"
+                rows="2"></textarea>
+            
+            <div class="override-actions">
+                <button 
+                    class="btn-override btn-grant" 
+                    data-scan-id="{{ scan.id }}"
+                    data-action="grant"
+                    data-miner-name="{{ scan.user.get_full_name|default:scan.user.username }}"
+                    data-miner-id="{{ scan.user.employee_id|default:'N/A' }}"
+                    data-miner-initial="{{ scan.user.get_full_name|default:scan.user.username|slice:'0:1'|upper }}">
+                    Grant Access
+                </button>
+                <button 
+                    class="btn-override btn-deny" 
+                    data-scan-id="{{ scan.id }}"
+                    data-action="deny"
+                    data-miner-name="{{ scan.user.get_full_name|default:scan.user.username }}"
+                    data-miner-id="{{ scan.user.employee_id|default:'N/A' }}"
+                    data-miner-initial="{{ scan.user.get_full_name|default:scan.user.username|slice:'0:1'|upper }}">
+                    Confirm Denial
+                </button>
+            </div>
+        </div>
+        {% empty %}
+        <div class="no-data">
+            <p>No pending override requests</p>
+            <p style="font-size: 0.9rem; margin-top: 0.5rem; color: #999;">
+                All recent scans have been processed
+            </p>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <div class="section-card">
+        <div class="section-header">
+            <h3 class="section-title">Recent Overrides</h3>
+        </div>
+        
+        {% for scan in recent_overrides %}
+        <div class="override-history-item {% if scan.access_granted %}granted{% else %}denied{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+                <div>
+                    <h4 style="color: #d4d4d4; margin-bottom: 0.3rem;">
+                        {{ scan.user.get_full_name|default:scan.user.username }}
+                    </h4>
+                    <p style="color: #999; font-size: 0.85rem;">
+                        {% if scan.access_granted %}
+                            Access Granted
+                        {% else %}
+                            Access Denied
+                        {% endif %}
+                    </p>
+                </div>
+                <span style="color: #b3b3b3; font-size: 0.85rem;">
+                    {{ scan.timestamp|date:"M d, H:i" }}
+                </span>
+            </div>
+            
+            <div class="override-meta">
+                <span>By: {{ scan.override_by.username }}</span>
+                {% if scan.override_reason %}
+                <span>Reason: {{ scan.override_reason }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="no-data">
+            <p>No override history yet</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     CUSTOM CONFIRM MODAL
+     ═══════════════════════════════════════════ -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+        <div class="modal-icon" id="modalIcon"></div>
+        <h3 class="modal-title" id="modalTitle"></h3>
+        <p class="modal-subtitle" id="modalSubtitle"></p>
+
+        <div class="modal-miner-card">
+            <div class="modal-miner-avatar" id="modalAvatar"></div>
+            <div>
+                <div class="modal-miner-name" id="modalMinerName"></div>
+                <div class="modal-miner-id" id="modalMinerId"></div>
+            </div>
+        </div>
+
+        <div class="modal-reason-label">Reason <span style="color:#555; font-weight:400; text-transform:none;">(optional)</span></div>
+        <textarea
+            class="modal-reason-input"
+            id="modalReasonInput"
+            rows="3"
+            placeholder="Provide a reason for this decision..."></textarea>
+
+        <hr class="modal-divider">
+
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" id="modalCancelBtn">Cancel</button>
+            <button class="modal-btn" id="modalConfirmBtn"></button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ── CSRF helper ──────────────────────────────────────────────────────────
+    function getCookie(name) {
+        let value = null;
+        if (document.cookie && document.cookie !== '') {
+            document.cookie.split(';').forEach(function(c) {
+                const trimmed = c.trim();
+                if (trimmed.startsWith(name + '=')) {
+                    value = decodeURIComponent(trimmed.substring(name.length + 1));
+                }
+            });
+        }
+        return value;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    // ── Modal state ──────────────────────────────────────────────────────────
+    let pendingScanId  = null;
+    let pendingAction  = null;
+
+    const overlay      = document.getElementById('confirmModal');
+    const modalIcon    = document.getElementById('modalIcon');
+    const modalTitle   = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const modalAvatar  = document.getElementById('modalAvatar');
+    const modalName    = document.getElementById('modalMinerName');
+    const modalId      = document.getElementById('modalMinerId');
+    const modalReason  = document.getElementById('modalReasonInput');
+    const confirmBtn   = document.getElementById('modalConfirmBtn');
+    const cancelBtn    = document.getElementById('modalCancelBtn');
+
+    // ── Open modal ───────────────────────────────────────────────────────────
+    function openModal(scanId, action, minerName, minerId, minerInitial) {
+        pendingScanId = scanId;
+        pendingAction = action;
+
+        const isGrant = action === 'grant';
+
+        // Icon
+        modalIcon.className = 'modal-icon ' + (isGrant ? 'grant' : 'deny');
+        modalIcon.textContent = isGrant ? '✓' : '✕';
+
+        // Title & subtitle
+        modalTitle.className = 'modal-title ' + (isGrant ? 'grant' : 'deny');
+        modalTitle.textContent = isGrant ? 'Grant Access' : 'Confirm Denial';
+        modalSubtitle.textContent = isGrant
+            ? 'You are about to manually grant site access to this personnel despite missing equipment.'
+            : 'You are about to confirm the access denial for this personnel.';
+
+        // Miner card
+        modalAvatar.textContent = minerInitial || '?';
+        modalName.textContent   = minerName;
+        modalId.textContent     = 'Employee ID: ' + minerId;
+
+        // Pre-fill reason from the inline textarea if the user already typed something
+        const inlineReason = document.getElementById('reason-' + scanId);
+        modalReason.value = inlineReason ? inlineReason.value : '';
+
+        // Confirm button style
+        confirmBtn.className = 'modal-btn ' + (isGrant ? 'modal-btn-confirm-grant' : 'modal-btn-confirm-deny');
+        confirmBtn.textContent = isGrant ? 'Yes, Grant Access' : 'Yes, Deny Access';
+
+        // Show
+        overlay.classList.add('active');
+        setTimeout(function() { modalReason.focus(); }, 280);
+    }
+
+    // ── Close modal ──────────────────────────────────────────────────────────
+    function closeModal() {
+        overlay.classList.remove('active');
+        pendingScanId = null;
+        pendingAction = null;
+        modalReason.value = '';
+    }
+
+    // Close when clicking the dark backdrop
+    overlay.addEventListener('click', function(e) {
+        if (e.target === overlay) closeModal();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    cancelBtn.addEventListener('click', closeModal);
+
+    // ── Confirm action ───────────────────────────────────────────────────────
+    confirmBtn.addEventListener('click', function() {
+        if (!pendingScanId || !pendingAction) return;
+        submitOverride(pendingScanId, pendingAction, modalReason.value.trim());
+        closeModal();
+    });
+
+    // ── Wire up all override buttons ─────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.btn-override').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                openModal(
+                    this.getAttribute('data-scan-id'),
+                    this.getAttribute('data-action'),
+                    this.getAttribute('data-miner-name'),
+                    this.getAttribute('data-miner-id'),
+                    this.getAttribute('data-miner-initial')
+                );
+            });
+        });
+    });
+
+    // ── Submit override to backend ───────────────────────────────────────────
+    function submitOverride(scanId, action, reason) {
+        const scanElement = document.getElementById('scan-' + scanId);
+
+        fetch('/admin/override/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrftoken
+            },
+            body: new URLSearchParams({
+                'scan_id': scanId,
+                'action':  action,
+                'reason':  reason
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                const successMsg = document.getElementById('success-message');
+                successMsg.textContent = data.message;
+                successMsg.style.display = 'block';
+
+                // Fade out and remove the scan card
+                scanElement.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                scanElement.style.opacity = '0';
+                scanElement.style.transform = 'translateX(20px)';
+
+                setTimeout(function() {
+                    scanElement.remove();
+                    if (document.querySelectorAll('.scan-item').length === 0) {
+                        location.reload();
+                    }
+                }, 420);
+
+                setTimeout(function() {
+                    successMsg.style.display = 'none';
+                }, 3500);
+            } else {
+                alert('Error: ' + data.error);
+            }
+        })
+        .catch(function(err) {
+            console.error('Error:', err);
+            alert('Failed to process override. Please try again.');
+        });
+    }
+</script>
+{% endblock %}

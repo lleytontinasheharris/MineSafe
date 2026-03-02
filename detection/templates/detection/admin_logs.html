@@ -1,0 +1,433 @@
+{% extends 'detection/base.html' %}
+
+{% block title %}System Logs - MineSafe{% endblock %}
+
+{% block extra_css %}
+<style>
+    .logs-header {
+        margin-bottom: 2rem;
+    }
+    
+    .logs-title {
+        font-family: 'Space Grotesk', sans-serif;
+        color: var(--amber);
+        font-size: 2.2rem;
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+    }
+    
+    .filters-section {
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+    
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .filter-label {
+        color: #b3b3b3;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .filter-input, .filter-select {
+        padding: 0.8rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #d4d4d4;
+        font-family: inherit;
+    }
+    
+    .filter-input:focus, .filter-select:focus {
+        outline: none;
+        border-color: var(--copper);
+        background: rgba(255, 255, 255, 0.08);
+    }
+    
+    .filter-select option {
+        background: #2d2416;
+        color: #d4d4d4;
+    }
+    
+    .btn-filter {
+        padding: 0.8rem 2rem;
+        background: linear-gradient(135deg, var(--copper), var(--bronze));
+        color: #1a1a1a;
+        border: none;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .btn-filter:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(184, 115, 51, 0.4);
+    }
+    
+    .btn-clear {
+        padding: 0.8rem 2rem;
+        background: rgba(255, 255, 255, 0.05);
+        color: #d4d4d4;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .btn-clear:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-box {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        padding: 1.5rem;
+        border-radius: 12px;
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--amber);
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+    
+    .stat-label {
+        color: #b3b3b3;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+    }
+    
+    .logs-table {
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    thead {
+        background: rgba(255, 255, 255, 0.05);
+    }
+    
+    th {
+        padding: 1.2rem;
+        text-align: left;
+        font-weight: 600;
+        color: var(--amber);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid var(--glass-border);
+    }
+    
+    td {
+        padding: 1.2rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        color: #d4d4d4;
+    }
+    
+    tbody tr {
+        transition: background 0.2s;
+    }
+    
+    tbody tr:hover {
+        background: rgba(184, 115, 51, 0.05);
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 0.4rem 0.9rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+    }
+    
+    .status-granted {
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        color: #86efac;
+    }
+    
+    .status-denied {
+        background: rgba(220, 38, 38, 0.15);
+        border: 1px solid rgba(220, 38, 38, 0.3);
+        color: #fca5a5;
+    }
+    
+    .badge-override {
+        background: rgba(251, 146, 60, 0.15);
+        border: 1px solid rgba(251, 146, 60, 0.3);
+        color: #fdba74;
+        padding: 0.3rem 0.7rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        margin-left: 0.5rem;
+    }
+
+    /* ── SVG equipment icons in logs table ── */
+    .equip-icons-row {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+    }
+
+    .equip-svg {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid rgba(184, 115, 51, 0.2);
+        background: rgba(14, 11, 7, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: default;
+    }
+
+    .equip-svg svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* detected = green */
+    .equip-svg.detected {
+        border-color: rgba(34, 197, 94, 0.35);
+        background: rgba(34, 197, 94, 0.08);
+    }
+    .equip-svg.detected svg {
+        stroke: #4ade80;
+    }
+
+    /* missing = red */
+    .equip-svg.missing {
+        border-color: rgba(239, 68, 68, 0.30);
+        background: rgba(60, 10, 10, 0.55);
+    }
+    .equip-svg.missing svg {
+        stroke: #f87171;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card">
+    <div class="logs-header">
+        <h2 class="logs-title">System Activity Logs</h2>
+        <p class="text-muted">Comprehensive scan history with advanced filtering</p>
+    </div>
+</div>
+
+<form method="GET" action="{% url 'admin_logs' %}">
+    <div class="filters-section">
+        <div class="filters-grid">
+            <div class="filter-group">
+                <label class="filter-label">Search User</label>
+                <input 
+                    type="text" 
+                    name="user" 
+                    class="filter-input" 
+                    placeholder="Username or ID"
+                    value="{{ filter_user }}"
+                >
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Status</label>
+                <select name="status" class="filter-select">
+                    <option value="">All Scans</option>
+                    <option value="granted" {% if filter_status == 'granted' %}selected{% endif %}>Access Granted</option>
+                    <option value="denied" {% if filter_status == 'denied' %}selected{% endif %}>Access Denied</option>
+                    <option value="override" {% if filter_status == 'override' %}selected{% endif %}>Manual Override</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Date</label>
+                <input 
+                    type="date" 
+                    name="date" 
+                    class="filter-input"
+                    value="{{ filter_date }}"
+                >
+            </div>
+            
+            <div class="filter-group">
+                <label class="filter-label">Missing Equipment</label>
+                <select name="equipment" class="filter-select">
+                    <option value="">Any Equipment</option>
+                    <option value="helmet"  {% if filter_equipment == 'helmet'  %}selected{% endif %}>Helmet</option>
+                    <option value="vest"    {% if filter_equipment == 'vest'    %}selected{% endif %}>Vest</option>
+                    <option value="goggles" {% if filter_equipment == 'goggles' %}selected{% endif %}>Goggles</option>
+                    <option value="gloves"  {% if filter_equipment == 'gloves'  %}selected{% endif %}>Gloves</option>
+                    <option value="boots"   {% if filter_equipment == 'boots'   %}selected{% endif %}>Boots</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <button type="submit" class="btn-filter">Apply Filters</button>
+            </div>
+            
+            <div class="filter-group">
+                <a href="{% url 'admin_logs' %}" class="btn-clear" style="display: block; text-align: center; text-decoration: none; padding: 0.8rem;">
+                    Clear Filters
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="stats-row">
+    <div class="stat-box">
+        <span class="stat-number">{{ total_filtered }}</span>
+        <span class="stat-label">Total Results</span>
+    </div>
+    
+    <div class="stat-box">
+        <span class="stat-number">{{ granted_filtered }}</span>
+        <span class="stat-label">Granted</span>
+    </div>
+    
+    <div class="stat-box">
+        <span class="stat-number">{{ denied_filtered }}</span>
+        <span class="stat-label">Denied</span>
+    </div>
+</div>
+
+<div class="logs-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Miner</th>
+                <th>Employee ID</th>
+                <th>Status</th>
+                <th>Equipment Detected</th>
+                <th>Confidence Avg</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
+                <td style="font-weight: 600;">{{ log.user.get_full_name|default:log.user.username }}</td>
+                <td>{{ log.user.employee_id|default:"N/A" }}</td>
+                <td>
+                    {% if log.access_granted %}
+                        <span class="status-badge status-granted">Granted</span>
+                    {% else %}
+                        <span class="status-badge status-denied">Denied</span>
+                    {% endif %}
+                    {% if log.manual_override %}
+                        <span class="badge-override" title="Overridden by {{ log.override_by.username }}">Override</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    <div class="equip-icons-row">
+
+                        {# Helmet #}
+                        <span class="equip-svg {% if log.helmet_detected %}detected{% else %}missing{% endif %}"
+                              title="Helmet{% if log.helmet_detected %} ({{ log.helmet_confidence|floatformat:0 }}%){% endif %}">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M4 13C4 8.582 7.582 5 12 5s8 3.582 8 8"/>
+                                <rect x="2" y="13" width="20" height="3" rx="1.5"/>
+                            </svg>
+                        </span>
+
+                        {# Vest #}
+                        <span class="equip-svg {% if log.vest_detected %}detected{% else %}missing{% endif %}"
+                              title="Vest{% if log.vest_detected %} ({{ log.vest_confidence|floatformat:0 }}%){% endif %}">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M6 3 L3 8 L3 20 L9 20 L9 13 L15 13 L15 20 L21 20 L21 8 L18 3"/>
+                                <path d="M9 3 L12 7 L15 3"/>
+                            </svg>
+                        </span>
+
+                        {# Goggles #}
+                        <span class="equip-svg {% if log.goggles_detected %}detected{% else %}missing{% endif %}"
+                              title="Goggles{% if log.goggles_detected %} ({{ log.goggles_confidence|floatformat:0 }}%){% endif %}">
+                            <svg viewBox="0 0 24 24">
+                                <rect x="2" y="9" width="8" height="6" rx="2"/>
+                                <rect x="14" y="9" width="8" height="6" rx="2"/>
+                                <path d="M10 12 L14 12"/>
+                            </svg>
+                        </span>
+
+                        {# Gloves #}
+                        <span class="equip-svg {% if log.gloves_detected %}detected{% else %}missing{% endif %}"
+                              title="Gloves{% if log.gloves_detected %} ({{ log.gloves_confidence|floatformat:0 }}%){% endif %}">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M6 18 L4 10 Q4 8 6 8 L6 5 Q6 3.5 7.5 3.5 Q9 3.5 9 5 L9 8"/>
+                                <path d="M9 8 L9 4 Q9 2.5 10.5 2.5 Q12 2.5 12 4 L12 8"/>
+                                <path d="M12 8 L12 4 Q12 2.5 13.5 2.5 Q15 2.5 15 4 L15 8"/>
+                                <path d="M15 8 L15 5 Q15 3.5 16.5 3.5 Q18 3.5 18 6 L18 11"/>
+                                <path d="M18 14 Q18 19 12 19 Q6 19 6 18"/>
+                            </svg>
+                        </span>
+
+                        {# Boots #}
+                        <span class="equip-svg {% if log.boots_detected %}detected{% else %}missing{% endif %}"
+                              title="Boots{% if log.boots_detected %} ({{ log.boots_confidence|floatformat:0 }}%){% endif %}">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M7 4 L7 14 Q7 17 10 17"/>
+                                <path d="M5 19 L19 19 L19 17 L10 17 Q7 17 6.5 16 L6 15 L5 15 Z"/>
+                            </svg>
+                        </span>
+
+                    </div>
+                </td>
+
+                <td>
+                    {% widthratio log.helmet_confidence|add:log.vest_confidence|add:log.goggles_confidence|add:log.gloves_confidence|add:log.boots_confidence 5 1 %}%
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 3rem; color: #666;">
+                    No logs match your filter criteria
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
